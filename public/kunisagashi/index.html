@@ -224,7 +224,7 @@ details.rules p{margin:0 0 8px}
       </div>
       <details class="rules" id="rulesBox">
         <summary>あそびかた</summary>
-        <p>あいうえお表から1文字ずつえらんで、かくれた国名（「ことば」にすると、身近なことば）をあてよう。入っている文字は全部の場所にひらきます。小さい「ャ」「ッ」などは大きい「ヤ」「ツ」をえらべばひらきます。はずれるとふうせんが1つ割れます。</p>
+        <p>あいうえお表から1文字ずつえらんで、かくれた国名（「ことば」にすると、身近なことば）をあてよう。入っている文字は全部の場所にひらきます。小さい「ャ」「ッ」などは大きい「ヤ」「ツ」をえらべばひらきます（「ことば」のときはひらがなで出ます）。はずれるとふうせんが1つ割れます。</p>
         <p id="vsRules" hidden>みんなで対戦（2〜4人）：順番に1文字ずつえらびます。あたってもはずれても次の人の番になります。ほかの人があてた文字は見えず、何文字目があたったかだけわかります（しま模様のマス）。はずれた文字はみんなに見えます。自分があてた文字で全部ひらくか、国名をこたえて当てた人の勝ち。こたえがはずれるとふうせんが3つ割れます。ふうせんがなくなった人はその問題はお休みで、最後の1人になったらその人の勝ちです。出題・ふうせんの数・制限時間は部屋をつくった人の設定で、出題とふうせんの数は次の問題から変わります。制限時間をすぎると、その人の番はとばされます（ふうせんはへりません）。途中で入った人は次の問題から参加します。</p>
       </details>
     </section>
@@ -273,6 +273,10 @@ const toKata=t=>[...t].map(c=>{const n=c.charCodeAt(0);return n>=0x3041&&n<=0x30
 const canon=t=>[...toKata(String(t)).replace(/[\s・･.。、]/g,"")].map(norm).join("");
 const cleanName=x=>typeof x==="string"?x.replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,12):"";
 const isKata=c=>typeof c==="string"&&c.length===1&&c.charCodeAt(0)>=0x30A1&&c.charCodeAt(0)<=0x30FC;
+const toHira=t=>[...String(t)].map(c=>{const n=c.charCodeAt(0);return n>=0x30A1&&n<=0x30F6?String.fromCharCode(n-0x60):c}).join("");
+/* word mode shows hiragana; letters inside 「」 in the event line are turned too, player names are left alone */
+let H=t=>t;
+const hLast=t=>t.replace(/「([^」]*)」/g,(m,x)=>"「"+H(x)+"」");
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function pick(prev,pool){pool=pool||poolOf(S.set);let i;do{i=Math.floor(Math.random()*pool.length)}while(pool.length>1&&i===prev);return i}
@@ -578,6 +582,8 @@ let lastLives=0,cardSeen=true,tbOn=false,wasMine=false;
 function render(fresh){
   const vs=mode==="vs",v=cur(),g=V.gv,me=meIdx(),inRoom=!!V.role,st=!!(g&&g.started);
   document.body.classList.toggle("vs",vs);
+  const isK=vs?!!(g&&g.r==="ことば"):S.set==="kotoba";H=isK?toHira:t=>t;
+  $("board").querySelectorAll(".k").forEach(b=>{const t=H(b.dataset.c);if(b.textContent!==t)b.textContent=t});
   $("next").textContent=(vs?(g&&g.r==="ことば"):S.set==="kotoba")?"つぎの問題":"つぎの国";
   $("mSolo").setAttribute("aria-pressed",String(!vs));$("mVs").setAttribute("aria-pressed",String(vs));
   $("lobby").hidden=!vs;$("lOut").hidden=inRoom;$("lCap").hidden=inRoom;$("lIn").hidden=!inRoom;$("codeOut").textContent=V.code;
@@ -594,7 +600,7 @@ function render(fresh){
   if(fresh||v.lives!==lastLives){lastLives=v.lives;drawSky()}else updateBalloons();
   const keys=$("board").querySelectorAll(".k");
   if(!v.len){
-    $("hint").textContent="";$("slots").innerHTML="";$("misses").textContent="";$("last").textContent=vs&&g?g.last:"";
+    $("hint").textContent="";$("slots").innerHTML="";$("misses").textContent="";$("last").textContent=vs&&g?hLast(g.last):"";
     let m="";
     if(vs){if(!inRoom)m="部屋をつくるか、部屋番号を入れて参加してください";
       else if(V.role==="host")m=nHere<2?"ほかの人が入るのを待っています…":"そろったら「スタート」を押してください";
@@ -608,25 +614,25 @@ function render(fresh){
   const myTurn=vs?(!!mq&&st&&!g.over&&!g.paused&&g.turn===me&&!mq.o&&!mq.w&&(V.role==="host"||V.seq<=g.seq)):!v.over;
   $("hint").textContent=v.r==="ことば"?`ことば・${v.len}文字`:S.hint?`ヒント：${v.r}の国・${v.len}文字`:`${v.len}文字`;
   $("ans").placeholder=v.r==="ことば"?"ことばをこたえる":"国名をこたえる";
-  const ans=[...v.ans];
+  const ans=[...H(v.ans)];
   $("slots").innerHTML=v.mine.map((c,i)=>{const o=v.opp2[i];
-    if(c)return `<div class="slot on${o?" both":""}">${c}</div>`;
+    if(c)return `<div class="slot on${o?" both":""}">${H(c)}</div>`;
     if(v.over)return `<div class="slot lost">${ans[i]||""}</div>`;
     return o?`<div class="slot opp" title="ほかの人があてた場所"></div>`:`<div class="slot"></div>`}).join("");
-  $("misses").innerHTML=v.misses.length?"はずれ："+v.misses.map(c=>`<span>${c}</span>`).join(" "):"";
+  $("misses").innerHTML=v.misses.length?"はずれ："+v.misses.map(c=>`<span>${H(c)}</span>`).join(" "):"";
   const left=v.lives-v.used;$("nLeft").textContent=left;$("left").classList.toggle("low",left<=3);
   let msg="",cls="";
   const tn=g&&g.players[g.turn]?g.players[g.turn].n:"";
-  if(!vs){cls=v.won?" win":v.over?" lose":"";const rr=v.r==="ことば"?"":`（${v.r}）`;msg=v.won?`正解！ ${v.ans}${rr}`:v.over?(S.gaveUp?`こたえは ${v.ans}${rr}`:`ざんねん！ こたえは ${v.ans}`):""}
-  else if(g.over){const iw=g.win===me,wn=g.players[g.win]?g.players[g.win].n:"";cls=me<0?"":iw?" win":" lose";msg=(iw?"あなたの勝ち！":`${wn}の勝ち`)+` こたえは ${g.ans}`}
+  if(!vs){cls=v.won?" win":v.over?" lose":"";const rr=v.r==="ことば"?"":`（${v.r}）`;const aa=H(v.ans);msg=v.won?`正解！ ${aa}${rr}`:v.over?(S.gaveUp?`こたえは ${aa}${rr}`:`ざんねん！ こたえは ${aa}`):""}
+  else if(g.over){const iw=g.win===me,wn=g.players[g.win]?g.players[g.win].n:"";cls=me<0?"":iw?" win":" lose";msg=(iw?"あなたの勝ち！":`${wn}の勝ち`)+` こたえは ${H(g.ans)}`}
   else if(g.paused){msg="ほかの人がもどるのを待っています…"+(nHere>=2?"「つぎの国」で新しい問題にできます":"")}
   else if(!mq){msg=`${tn}の番です（観戦中）`}
   else if(mq.w){msg=`次の問題から参加します。いまは${tn}の番`}
   else if(mq.o){msg=`ふうせんがなくなりました。いまは${tn}の番`}
   else{cls=g.turn===me?" turn":"";msg=g.turn===me?"あなたの番です":`${tn}の番です`}
   $("msg").className="msg"+cls;$("msg").textContent=msg;
-  $("last").textContent=vs?g.last:"";
-  keys.forEach(b=>{const c=b.dataset.c,h=v.myKeys.includes(c),m=v.misses.includes(c);b.className="k"+(h?" hit":m?" miss":v.over?" dead":"");b.disabled=h||m||!myTurn;b.setAttribute("aria-label",c+(h?" あたり":m?" はずれ":""))});
+  $("last").textContent=vs?hLast(g.last):"";
+  keys.forEach(b=>{const c=b.dataset.c,h=v.myKeys.includes(c),m=v.misses.includes(c);b.className="k"+(h?" hit":m?" miss":v.over?" dead":"");b.disabled=h||m||!myTurn;b.setAttribute("aria-label",H(c)+(h?" あたり":m?" はずれ":""))});
   $("board").classList.toggle("wait",vs&&!myTurn&&!v.over);
   if(vs&&myTurn&&!wasMine&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
   wasMine=vs&&myTurn;
@@ -637,7 +643,7 @@ function render(fresh){
   /* slim bar */
   $("tbMsg").textContent=msg;$("tbMsg").className=cls.trim();
   $("tbLeft").textContent=`のこり ${left}`;
-  $("tbSlots").innerHTML=v.mine.map((c,i)=>c?`<i class="on">${c}</i>`:v.over?`<i>${ans[i]||""}</i>`:v.opp2[i]?`<i class="opp"></i>`:`<i></i>`).join("");
+  $("tbSlots").innerHTML=v.mine.map((c,i)=>c?`<i class="on">${H(c)}</i>`:v.over?`<i>${ans[i]||""}</i>`:v.opp2[i]?`<i class="opp"></i>`:`<i></i>`).join("");
   tbOn=true;updTb();
   setClock(vs&&st&&!g.over&&!g.paused&&g.lim>0?g:null);
 }
