@@ -86,6 +86,11 @@ h1{font-size:clamp(28px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:
 .msg{margin-top:10px;font-weight:800;font-size:20px;min-height:1.5em}
 .msg.win{color:var(--hit)}.msg.lose{color:var(--miss)}.msg.turn{color:var(--hit)}
 .last{margin-top:2px;font-size:15px;color:var(--mute);min-height:1.5em}
+.timer{display:flex;align-items:center;gap:8px;margin:8px auto 0;max-width:320px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.timer .bar{flex:1 1 auto;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.timer .bar i{display:block;height:100%;width:100%;background:var(--hit);border-radius:inherit;transition:width .25s linear}
+.timer b{font-size:17px;color:var(--ink);min-width:2.2em;text-align:right}
+.timer.low .bar i{background:var(--miss)}.timer.low b{color:var(--miss)}
 .misses{margin-top:6px;font-size:15px;color:var(--mute);letter-spacing:.08em;overflow-wrap:anywhere;min-height:1.5em}
 .misses span{color:var(--miss);text-decoration:line-through}
 .panel{display:flex;flex-direction:column;gap:12px}
@@ -188,6 +193,7 @@ details.rules p{margin:0 0 8px}
         <div class="hint" id="hint"></div>
         <div class="slots" id="slots" aria-live="polite"></div>
         <div class="msg" id="msg" role="status"></div>
+        <div class="timer" id="timer" hidden><span class="bar"><i id="tBar"></i></span><span>のこり <b id="tSec"></b>秒</span></div>
         <div class="last" id="last"></div>
         <div class="key2" id="key2" hidden><span><i></i>ほかの人があてたマス</span></div>
         <div class="misses" id="misses"></div>
@@ -205,11 +211,17 @@ details.rules p{margin:0 0 8px}
           <option value="12">ふうせん 12こ</option>
           <option value="8">ふうせん 8こ</option>
         </select>
+        <select id="optTime" aria-label="1回の制限時間">
+          <option value="0">制限時間 なし</option>
+          <option value="10">制限時間 10秒</option>
+          <option value="15">制限時間 15秒</option>
+          <option value="30">制限時間 30秒</option>
+        </select>
       </div>
       <details class="rules" id="rulesBox">
         <summary>あそびかた</summary>
         <p>あいうえお表から1文字ずつえらんで、かくれた国名をあてよう。入っている文字は全部の場所にひらきます。小さい「ャ」「ッ」などは大きい「ヤ」「ツ」をえらべばひらきます。はずれるとふうせんが1つ割れます。</p>
-        <p id="vsRules" hidden>みんなで対戦（2〜4人）：順番に1文字ずつえらびます。あたってもはずれても次の人の番になります。ほかの人があてた文字は見えず、何文字目があたったかだけわかります（しま模様のマス）。はずれた文字はみんなに見えます。自分があてた文字で全部ひらくか、国名をこたえて当てた人の勝ち。こたえがはずれるとふうせんが3つ割れます。ふうせんがなくなった人はその問題はお休みで、最後の1人になったらその人の勝ちです。ふうせんの数は部屋をつくった人の設定です。途中で入った人は次の問題から参加します。</p>
+        <p id="vsRules" hidden>みんなで対戦（2〜4人）：順番に1文字ずつえらびます。あたってもはずれても次の人の番になります。ほかの人があてた文字は見えず、何文字目があたったかだけわかります（しま模様のマス）。はずれた文字はみんなに見えます。自分があてた文字で全部ひらくか、国名をこたえて当てた人の勝ち。こたえがはずれるとふうせんが3つ割れます。ふうせんがなくなった人はその問題はお休みで、最後の1人になったらその人の勝ちです。ふうせんの数と制限時間は部屋をつくった人の設定です。制限時間をすぎると、その人の番はとばされます（ふうせんはへりません）。途中で入った人は次の問題から参加します。</p>
       </details>
     </section>
   </div>
@@ -237,11 +249,12 @@ for(const r in LIST)for(const w of LIST[r].split(" "))if([...w].every(c=>KANA.in
 const $=id=>document.getElementById(id);
 const COLORS=["#ff5a6e","#ffb72b","#3bb6ff","#8c6bff","#36c98a"];
 const MAXP=4;
+const LIMITS=[0,10,15,30];
 let S,mode="solo";
 const V={nr:null,role:null,code:"",g:null,gv:null,seq:0,myPeer:null,hostHere:false,status:"",guests:[]};
 
 const load=()=>{try{return JSON.parse(localStorage.getItem("kunisagashi")||"{}")}catch(e){return{}}};
-const save=()=>{try{localStorage.setItem("kunisagashi",JSON.stringify({stats:S.stats,lives:S.lives,hint:S.hint,name:S.name}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("kunisagashi",JSON.stringify({stats:S.stats,lives:S.lives,limit:S.limit,hint:S.hint,name:S.name}))}catch(e){}};
 
 const wOf=i=>WORDS[i].w;
 const hasIn=(w,c)=>[...w].some(x=>norm(x)===c);
@@ -291,11 +304,12 @@ function evText(g,e,p){
   if(e.k==="solve")return`${nm}が全部ひらきました`;
   if(e.k==="right")return`${nm}が「${e.t}」とこたえて正解`;
   if(e.k==="out")return`${nm}のふうせんがなくなりました`;
+  if(e.k==="time")return`${nm}：時間切れ（番をとばします）`;
   return e.t||"";
 }
 function viewFor(p){
   const g=V.g,s=g.pl[p];
-  const base={lives:g.lives,me:p,turn:g.turn,over:g.over,win:g.win,round:g.round,started:g.idx>=0,paused:isPaused(g),
+  const base={lives:g.lives,lim:g.lim,tk:g.tk,me:p,turn:g.turn,over:g.over,win:g.win,round:g.round,started:g.idx>=0,paused:isPaused(g),
     players:g.pl.map(x=>({n:x.name,b:Math.max(0,g.lives-x.miss),s:x.score,h:x.here,o:x.out,w:x.wait})),
     seq:s&&p>0?(g.seq[s.id]||0):0,last:evText(g,g.ev,p)};
   if(g.idx<0)return{...base,len:0,r:"",mine:[],opp2:[],myKeys:[],misses:[],ans:""};
@@ -316,12 +330,24 @@ function cleanV(x){
     opp2:Array.from({length:len},(_,i)=>arr(x.opp2)[i]===true),
     myKeys:kset(x.myKeys),misses:kset(x.misses),
     ans:typeof x.ans==="string"&&[...x.ans].length<=24&&[...x.ans].every(isKata)?x.ans:"",
-    lives,players,me:si(x.me),turn:Math.max(0,si(x.turn)),over:x.over===true,win:si(x.win),round:num(x.round,1e6),
+    lives,lim:LIMITS.includes(x.lim)?x.lim:0,tk:num(x.tk,1e9),players,me:si(x.me),turn:Math.max(0,si(x.turn)),over:x.over===true,win:si(x.win),round:num(x.round,1e6),
     started:x.started===true,paused:x.paused===true,seq:num(x.seq,1e9),last:typeof x.last==="string"?x.last.slice(0,80):""};
 }
 const meIdx=()=>V.role==="host"?0:(V.gv?V.gv.me:-1);
 function nextTurn(from){const g=V.g,n=g.pl.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(active(g.pl[i]))return i}return -1}
-function fixTurn(){const g=V.g;if(g.idx<0||g.over)return;if(!active(g.pl[g.turn])){const n=nextTurn(g.turn);if(n>=0)g.turn=n}}
+function fixTurn(){const g=V.g;if(g.idx<0||g.over)return;if(!active(g.pl[g.turn])){const n=nextTurn(g.turn);if(n>=0&&n!==g.turn){g.turn=n;g.tk++}}}
+/* time limit: only the host keeps the clock that counts; it restarts whenever the turn token, the pause state or the limit changes */
+let hostT=0,armKey="";
+function armTimer(){
+  const g=V.g;if(!g||V.role!=="host")return;
+  const run=g.lim>0&&g.idx>=0&&!g.over&&!isPaused(g),key=run?`${g.tk}|${g.lim}`:"";
+  if(key===armKey)return;armKey=key;clearTimeout(hostT);
+  if(run){const tk=g.tk;hostT=setTimeout(()=>timeUp(tk),g.lim*1000)}
+}
+function timeUp(tk){
+  const g=V.g;if(!g||V.role!=="host"||g.tk!==tk||g.idx<0||g.over||isPaused(g)||!g.lim)return;
+  const p=g.turn;g.ev={p,k:"time"};const n=nextTurn(p);if(n>=0)g.turn=n;g.tk++;pushG();
+}
 function seatPending(gs){
   const g=V.g;
   for(const p of gs){
@@ -335,7 +361,7 @@ function newVsRound(){
   const g=V.g;g.pl=g.pl.filter((s,i)=>i===0||s.here);seatPending(V.guests);
   g.idx=pick(g.idx);g.picks=[];g.over=false;g.win=-1;g.lives=S.lives;
   for(const s of g.pl){s.miss=0;s.out=false;s.wait=false}
-  g.turn=g.round%g.pl.length;g.round++;g.ev={k:"start"};
+  g.turn=g.round%g.pl.length;g.round++;g.ev={k:"start"};g.tk++;
 }
 function endRound(win,ev){const g=V.g;g.over=true;g.win=win;g.pl[win].score++;g.ev=ev}
 function knockOut(p){
@@ -367,7 +393,7 @@ function applyAct(p,a){
     s.miss=Math.min(g.lives,s.miss+3);g.ev={p,k:"ans",t};
     if(s.miss>=g.lives&&knockOut(p))return;
   }else return;
-  const n=nextTurn(p);if(n>=0)g.turn=n;
+  const n=nextTurn(p);if(n>=0)g.turn=n;g.tk++;
 }
 /* ---------- connection: devices talk directly (WebRTC through PeerJS; PeerJS's free server only introduces them).
    The host is reachable as "kunisagashi-v2-<number>" and every guest connects to it (a star).
@@ -416,7 +442,7 @@ function onPeerErr(e){
 function pushG(){
   const g=V.g;
   if(g&&V.role==="host"){
-    V.gv=viewFor(0);
+    armTimer();V.gv=viewFor(0);
     for(const c of conns.values()){if(!c.open)continue;
       const i=g.pl.findIndex(s=>s.id===c.peer),msg={p:{code:V.code,role:"host",name:S.name||"",v:viewFor(i)}},j=JSON.stringify(msg);
       if(sent.get(c.peer)!==j){sent.set(c.peer,j);try{c.send(msg)}catch(e){}}}
@@ -428,7 +454,7 @@ function act(a){
   else if(V.role==="guest"&&V.nr){V.seq++;a.n=V.seq;V.nr.presence({act:a});render(false)}
 }
 function setStatus(t){V.status=t;render(false)}
-function resetRoom(){closeAll();V.nr=null;V.role=null;V.g=null;V.gv=null;V.seq=0;V.hostHere=false;V.guests=[];myP={}}
+function resetRoom(){clearTimeout(hostT);armKey="";closeAll();V.nr=null;V.role=null;V.g=null;V.gv=null;V.seq=0;V.hostHere=false;V.guests=[];myP={}}
 function readName(){S.name=cleanName($("name").value);save();return S.name}
 const KEEP="部屋をつくった画面は、閉じたり別のアプリに切りかえたりせず、開いたままにしておいてください。";
 const NONET="通信の準備ができませんでした。ネットにつながっているか確かめて、ページを開きなおしてください。";
@@ -443,7 +469,7 @@ async function createRoom(){
   }
   busy=false;if(!p){setStatus("部屋をつくれませんでした。もう一度ためしてください。");return}
   peer=p;V.nr=NET;V.role="host";V.code=code;myP={code,role:"host",name:S.name||""};
-  V.g={idx:-1,picks:[],lives:S.lives,turn:0,over:false,win:-1,round:0,ev:null,seq:{},
+  V.g={idx:-1,picks:[],lives:S.lives,lim:S.limit,tk:0,turn:0,over:false,win:-1,round:0,ev:null,seq:{},
     pl:[{id:p.id,name:S.name||"ホスト",here:true,miss:0,score:0,out:false,wait:false}]};
   p.on("connection",c=>{if(V.role==="host"&&peer===p&&conns.size<10)wire(c);else try{c.close()}catch(e){}});
   p.on("error",onPeerErr);
@@ -551,7 +577,7 @@ function render(fresh){
   if(showP){const h=playersHtml(g,me);if($("players").dataset.h!==h){$("players").innerHTML=h;$("players").dataset.h=h}}
   document.querySelector(".stats").hidden=vs;
   $("giveup").hidden=vs;$("key2").hidden=!vs;$("ansF").hidden=!vs;
-  $("optLives").hidden=vs&&V.role==="guest";
+  $("optLives").hidden=vs&&V.role==="guest";$("optTime").hidden=!vs||V.role==="guest";
   if(fresh||v.lives!==lastLives){lastLives=v.lives;drawSky()}else updateBalloons();
   const keys=$("board").querySelectorAll(".k");
   if(!v.len){
@@ -563,7 +589,7 @@ function render(fresh){
     $("msg").className="msg";$("msg").textContent=m;
     keys.forEach(b=>{b.className="k dead";b.disabled=true});
     $("nLeft").textContent=v.lives-v.used;$("next").disabled=true;$("ansB").disabled=true;$("ans").disabled=true;
-    tbOn=false;updTb();return;
+    tbOn=false;updTb();setClock(null);return;
   }
   const mq=vs?g.players[me]:null;
   const myTurn=vs?(!!mq&&st&&!g.over&&!g.paused&&g.turn===me&&!mq.o&&!mq.w&&(V.role==="host"||V.seq<=g.seq)):!v.over;
@@ -599,14 +625,32 @@ function render(fresh){
   $("tbLeft").textContent=`のこり ${left}`;
   $("tbSlots").innerHTML=v.mine.map((c,i)=>c?`<i class="on">${c}</i>`:v.over?`<i>${ans[i]||""}</i>`:v.opp2[i]?`<i class="opp"></i>`:`<i></i>`).join("");
   tbOn=true;updTb();
+  setClock(vs&&st&&!g.over&&!g.paused&&g.lim>0?g:null);
+}
+/* the countdown each device shows: it starts when this device sees a new turn token */
+let clk={key:"",t0:0,len:0},clkT=0;
+function setClock(g){
+  if(!g){clk.key="";clearInterval(clkT);clkT=0;$("timer").hidden=true;return}
+  const key=`${g.tk}|${g.lim}|${g.round}`;
+  if(key!==clk.key){clk={key,t0:performance.now(),len:g.lim*1000}}
+  $("timer").hidden=false;tickClock();
+  if(!clkT)clkT=setInterval(tickClock,250);
+}
+function tickClock(){
+  if(!clk.key)return;
+  const left=Math.max(0,clk.len-(performance.now()-clk.t0)),sec=Math.ceil(left/1000);
+  $("tBar").style.width=(clk.len?left/clk.len*100:0)+"%";
+  if($("tSec").textContent!==String(sec))$("tSec").textContent=sec;
+  $("timer").classList.toggle("low",sec<=5);
 }
 function updTb(){$("tb").classList.toggle("show",tbOn&&!cardSeen)}
 
 function start(data){
   const saved=load();
-  S={idx:-1,guessed:[],over:false,gaveUp:false,lives:20,hint:true,name:"",stats:{win:0,streak:0,best:0},...saved,...(data&&data.idx!=null?data:{})};
+  S={idx:-1,guessed:[],over:false,gaveUp:false,lives:20,limit:15,hint:true,name:"",stats:{win:0,streak:0,best:0},...saved,...(data&&data.idx!=null?data:{})};
   S.stats={win:0,streak:0,best:0,...S.stats};
-  $("optLives").value=String(S.lives);$("optHint").checked=S.hint;$("name").value=S.name||"";
+  if(!LIMITS.includes(S.limit))S.limit=15;
+  $("optLives").value=String(S.lives);$("optTime").value=String(S.limit);$("optHint").checked=S.hint;$("name").value=S.name||"";
   const tbl=T=>{let h="";for(let r=0;r<5;r++)for(let i=T.length-1;i>=0;i--){const c=T[i][r];h+=c==="・"?'<span class="gap"></span>':`<button class="k" type="button" data-c="${c}">${c}</button>`}return `<div class="tbl">${h}</div>`};
   $("board").innerHTML=tbl(T1)+tbl(T2);
   $("board").addEventListener("click",e=>{const b=e.target.closest(".k");if(!b||b.disabled)return;if(mode==="vs")act({t:"pick",c:b.dataset.c});else guess(b.dataset.c)});
@@ -616,6 +660,7 @@ function start(data){
   $("ansF").addEventListener("submit",e=>{e.preventDefault();const t=$("ans").value.trim();if(!t||$("ansB").disabled)return;$("ans").value="";$("ans").blur();act({t:"answer",text:t})});
   $("optHint").addEventListener("change",e=>{S.hint=e.target.checked;save();render(false)});
   $("optLives").addEventListener("change",e=>{S.lives=+e.target.value;save();if(mode==="solo")newRound();else{if(V.role==="host"&&V.g&&V.g.idx<0){V.g.lives=S.lives;pushG()}render(false)}});
+  $("optTime").addEventListener("change",e=>{S.limit=+e.target.value;if(!LIMITS.includes(S.limit))S.limit=0;save();if(V.role==="host"&&V.g){V.g.lim=S.limit;V.g.tk++;pushG()}else render(false)});
   $("mSolo").addEventListener("click",()=>{if(mode==="solo")return;mode="solo";if(V.role)leaveRoom();else render(true)});
   $("mVs").addEventListener("click",()=>{if(mode==="vs")return;mode="vs";render(true)});
   $("create").addEventListener("click",createRoom);
