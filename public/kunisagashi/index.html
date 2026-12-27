@@ -578,6 +578,7 @@ let lastLives=0,cardSeen=true,tbOn=false,wasMine=false;
 function render(fresh){
   const vs=mode==="vs",v=cur(),g=V.gv,me=meIdx(),inRoom=!!V.role,st=!!(g&&g.started);
   document.body.classList.toggle("vs",vs);
+  $("next").textContent=(vs?(g&&g.r==="ことば"):S.set==="kotoba")?"つぎの問題":"つぎの国";
   $("mSolo").setAttribute("aria-pressed",String(!vs));$("mVs").setAttribute("aria-pressed",String(vs));
   $("lobby").hidden=!vs;$("lOut").hidden=inRoom;$("lCap").hidden=inRoom;$("lIn").hidden=!inRoom;$("codeOut").textContent=V.code;
   $("seats").textContent=g?`${g.players.length}/${MAXP}人`:"";
