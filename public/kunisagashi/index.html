@@ -205,6 +205,10 @@ details.rules p{margin:0 0 8px}
       <div class="row">
         <button class="btn" id="next" type="button">つぎの国</button>
         <button class="btn ghost" id="giveup" type="button">こたえを見る</button>
+        <select id="optSet" aria-label="出題">
+          <option value="kuni">出題：国の名前</option>
+          <option value="kotoba">出題：ことば</option>
+        </select>
         <label class="opt"><input type="checkbox" id="optHint" checked> 地域ヒント</label>
         <select id="optLives" aria-label="まちがえられる回数">
           <option value="20">ふうせん 20こ</option>
@@ -220,8 +224,8 @@ details.rules p{margin:0 0 8px}
       </div>
       <details class="rules" id="rulesBox">
         <summary>あそびかた</summary>
-        <p>あいうえお表から1文字ずつえらんで、かくれた国名をあてよう。入っている文字は全部の場所にひらきます。小さい「ャ」「ッ」などは大きい「ヤ」「ツ」をえらべばひらきます。はずれるとふうせんが1つ割れます。</p>
-        <p id="vsRules" hidden>みんなで対戦（2〜4人）：順番に1文字ずつえらびます。あたってもはずれても次の人の番になります。ほかの人があてた文字は見えず、何文字目があたったかだけわかります（しま模様のマス）。はずれた文字はみんなに見えます。自分があてた文字で全部ひらくか、国名をこたえて当てた人の勝ち。こたえがはずれるとふうせんが3つ割れます。ふうせんがなくなった人はその問題はお休みで、最後の1人になったらその人の勝ちです。ふうせんの数と制限時間は部屋をつくった人の設定です。制限時間をすぎると、その人の番はとばされます（ふうせんはへりません）。途中で入った人は次の問題から参加します。</p>
+        <p>あいうえお表から1文字ずつえらんで、かくれた国名（「ことば」にすると、身近なことば）をあてよう。入っている文字は全部の場所にひらきます。小さい「ャ」「ッ」などは大きい「ヤ」「ツ」をえらべばひらきます。はずれるとふうせんが1つ割れます。</p>
+        <p id="vsRules" hidden>みんなで対戦（2〜4人）：順番に1文字ずつえらびます。あたってもはずれても次の人の番になります。ほかの人があてた文字は見えず、何文字目があたったかだけわかります（しま模様のマス）。はずれた文字はみんなに見えます。自分があてた文字で全部ひらくか、国名をこたえて当てた人の勝ち。こたえがはずれるとふうせんが3つ割れます。ふうせんがなくなった人はその問題はお休みで、最後の1人になったらその人の勝ちです。出題・ふうせんの数・制限時間は部屋をつくった人の設定で、出題とふうせんの数は次の問題から変わります。制限時間をすぎると、その人の番はとばされます（ふうせんはへりません）。途中で入った人は次の問題から参加します。</p>
       </details>
     </section>
   </div>
@@ -243,8 +247,13 @@ const LIST={
 "南アメリカ":"ブラジル アルゼンチン チリ ペルー コロンビア ベネズエラ エクアドル ボリビア パラグアイ ウルグアイ ガイアナ スリナム",
 "オセアニア":"オーストラリア ニュージーランド フィジー パプアニューギニア サモア トンガ バヌアツ ツバル キリバス ナウル パラオ"
 };
-const WORDS=[];
+/* everyday words, from a fan-made list of the answers in the DS game's word-guessing game (hiragana turned into katakana) */
+const KOTOBA="アイドル いのしし いきがい イベント うぐいす エジソン エジプト おおさか かいがん かきぞめ かていか かんづめ かんぬし くうこう くじびき くしゃみ くだもの くつひも くものす クレヨン けしゴム こうさく こうもり こうはく こくはく こづつみ サービス さいころ さかさま さかだち しまうま シンバル スイッチ すいとう すずむし スタート スタミナ スペイン せいふく せいぶつ せんざい せんせい そうじき そうだん そうめん そろばん たいいく タイトル たいよう タクシー たけやぶ たけのこ たまねぎ ちかみち つめきり てかがみ トラック とりけし トンカチ とんかつ なわとび にせもの ニュース にわとり にんじゃ ぬけあな ぬけがけ ネクタイ ねこじた のらいぬ のりたま のりまき はなよめ ふじさん ふでばこ みかづき めぐすり むぎちゃ むしかご もちつき やきいも やきそば やきとり やきにく よこづな ライオン らくがき りょこう リモコン レシート ろうそく ロンドン アーモンド あかちゃん あかとんぼ あくりょく アドバイス あまのがわ アンケート いとでんわ イヤリング インテリア うきぶくろ うでどけい えいがかん えかきうた エネルギー おうどいろ おおそうじ おおみそか おかあさん おこづかい オットセイ おとうさん おとしだま おにごっこ おひめさま おべんとう オムライス オルゴール おんどけい カメラマン カーペット かいじゅう かがくしゃ かがみもち かぐやひめ かくれんぼ かたおもい かざぐるま カスタード かたぐるま かたつむり カフェオレ カブトムシ かみしばい かみずもう カメレオン カルシウム カンガルー かんこうち かんそうき かんでんち キーボード きもだめし きねんひん きのこがり きゅうけい きゃくせき キャプテン きょういく きょうそう キリギリス きれいずき きんメダル くさだんご くちげんか けいじばん ケチャップ けっしょう こいのぼり コガネムシ こどものひ コロンブス こんじょう コンセント こんちゅう サーキット サーフィン さいゆうき さかあがり さがしもの さかなつり さくらんぼ サバイバル サポーター しちごさん じどうしゃ じどうドア しまもよう しゃかいか ジャムパン ジャンケン シャンプー じてんしゃ しゅうさい じゅうたん じゅうどう しゅぎょう しゅくだい しゅんかん しょうかき しょくぶつ しょうぐん しょうばい しょうらい しょくどう しょくパン シルエット しんごうき シーフード すきまかぜ ズッキーニ スクーター スタジアム ストライク ストレート すなあそび すなどけい スニーカー スパゲティ すべりだい スポンサー せいでんき せんめんき せいとかい せんぷうき ソーセージ ダイエット たいりょう たからばこ たからもの タキシード たけトンボ たまごやき たまてばこ ちょうちん ちからもち ちきゅうぎ ちとせあめ チャーハン ちゃくせき ちゃくりく ちゅうごく ちゅうもく ちゅうもん ちょくせん テクニック てんじょう でんちゅう とうきょう トースター とおまわり とおりみち ところてん としょかん トロピカル なかなおり ながれぼし なつまつり なつみかん なつやすみ ななふしぎ なんきょく にっちょく にんぎょう ねんりょう のうぎょう のうりょく のぼりざか ハーモニカ ハイキング パイロット はえたたき はかまいり バスタオル はつひので はつめいか はつもうで はとどけい はなばたけ ハプニング はみがきこ はやうまれ はやとちり はらどけい ハリウッド はりねずみ はるやすみ はれすがた ハロウィン ひこうせん ひざこぞう ひざまくら ひとめぼれ ひとりごと ひとりじめ ひとやすみ ひなまつり ひるごはん ひややっこ びょういん ひょうたん ひょっとこ ファックス ファミコン ふくらはぎ ふくわらい ふゆやすみ フライパン フラダンス フラフープ フラメンコ プレゼント ヘッドホン べんきょう ホームラン ほいくえん ほうじちゃ ほうちょう ボウリング ほけんしつ ホタルイカ ほたてがい ほととぎす ぼんおどり マーケット マグネット マシュマロ マジシャン マシンガン マスカット まちあわせ まちぼうけ マッサージ マヨネーズ まんじゅう みえっぱり みずがめざ みずたまり ミステリー みせいねん みちじゅん みどりのひ ミニトマト むしめがね むじんとう めだまやき メッセージ メモちょう メロンパン めんたいこ ものがたり モノレール ものわすれ もようがえ もらいなき モルモット モンスター やくしょく やきざかな やじろべえ やつあたり やっきょく やまのぼり ゆうえんち ゆうしゅう ゆうしょう ゆうじょう ゆうしょく ゆきおんな ゆきだるま ゆでたまご ヨーグルト ヨーロッパ らくてんか らくしょう らっかせい ラズベリー ラブレター ランドセル ランニング リクエスト リコーダー りっこうほ りょうがえ りょうしん りょくちゃ リラックス りれきしょ ルーレット レントゲン れいぞうこ レギュラー レストラン レスリング れんきゅう レンタカー ログハウス ろてんぶろ ワイシャツ アーティスト アクエリアス アクセサリー あげはちょう あさめしまえ アスレチック アスパラガス アナウンサー いちにんまえ いろえんぴつ イチゴジャム インタビュー うちゅうじん エアロビクス えんどうまめ おいなりさん おうえんだん おおがねもち オーケストラ オープンカー おさななじみ おしょうがつ おじょうさん おとぎばなし おばけやしき おもちゃばこ かいしゃいん かいすいよく かいてんずし かいらんばん かみなりぐも かんさいべん かんジュース かんらんしゃ きたいはずれ きねんきって キャラクター きゅうしゅう きょうかしょ きょうりゅう クエスチョン くさやきゅう くちやくそく くもりガラス くやしなみだ クラリネット クレオパトラ くわずぎらい けいさつかん けいろうのひ けしょうひん けつえきがた こうがんむち こうがくねん こうこうせい コスチューム コマーシャル コンクリート さいせんたん さいばんかん さくらふぶき さらいしゅう サラリーマン さんごしょう サンドイッチ さんりんしゃ シートベルト シーラカンス しったかぶり シャンデリア しゅじんこう しょくみんち しょうりゃく しょしんしゃ しょたいめん ショッピング シルクハット しんかんせん しんたいそう しんぶんしゃ すいぞくかん スクールバス せいじんしき せいはんたい せいほうけい せいめいせん せかいきろく せんすいかん せんたくもの そうじゅうし そだちざかり ソフトボール タイムマシン タランチュラ たいいくかん だいがくせい たいへいよう だいぼうけん ダイヤモンド たぬきうどん たべほうだい たんけんたい たんじょうび チューリップ チキンライス チーズケーキ ちからくらべ チャンピオン ちょうおんぱ ちょうきょり チョコレート チンパンジー つきみだんご ていきゅうび テーマソング テニスコート てんとうむし てんきよほう でんわちょう とうもろこし トーナメント とおりすがり とけいまわり としこしそば ドッジボール トマトソース トランペット とりかえっこ トレーニング なみうちぎわ ニックネーム ニューヨーク にんぎょひめ にんてんどう ねったいぎょ ねんがじょう ねんどざいく ノックアウト バーベキュー ハイソックス パイナップル はくぶつかん はつでんしょ はっとうしん はなれこじま はりせんぼん ハンドタオル ハンドバッグ ハンバーガー ヒッチハイク パラシュート ひといちばい ひこうきぐも ひじょうぐち ひとさしゆび ひとりぼっち ひとりむすこ ひとりむすめ ひなたぼっこ ひょうしぬけ ピンポンだま ファッション ファンタジー ファンレター ふうせんガム ふくわじゅつ ブルドーザー プロやきゅう へいきんてん ヘアスプレー へいきんだい ペットボトル ほうていしき ほうれんそう ほしうらない ほっかいどう ホットケーキ ホットドッグ ほにゅうるい まけずぎらい マスクメロン まちあいしつ まっくらやみ まつりばやし マリオネット まんげきょう まんねんひつ ミートソース ミートボール みずようかん みちあんない みとこうもん ミニスカート ミラーボール みりょくてき ミルクティー ミルフィーユ むかしばなし モーツァルト もめんどうふ やきもちやき やくそくごと ゆうとうせい ゆきがっせん よていひょう リアクション リフレッシュ りゅうこうご りょうりにん レモンティー ワイングラス アイスクリーム アイスホッケー アルファベット いすとりゲーム イソギンチャク いっすんぼうし インターネット うちゅうひこうし うそはっけんき うちあげはなび うちでのこづち うらしまたろう えいがかんとく エスカレーター おうふくはがき オーストラリア おたまじゃくし カップラーメン かていきょうし キャッチボール キャンプじょう きょうぎじょう きんぎょすくい クリームソーダ けいたいでんわ ゲームセンター コインロッカー こうそくどうろ コーヒーカップ コレステロール コンピューター さいしゅうかい サッカーボール さっちゅうざい さいみんじゅつ サンタクロース シーソーゲーム ジグソーパズル しゃこうダンス ジャングルジム シュークリーム しゃしんうつり しゅうぶんのひ しょうがいぶつ しょうがくせい しょうがっこう しょうじきもの しょうぼうしゃ しょうみきげん ショートケーキ しょくぶつえん すいさいえのぐ スケッチブック スライディング せいしょうねん せっちゃくざい せんこうはなび そうがんきょう そうりだいじん そつぎょうしき ソフトクリーム たいじゅうけい だいとうりょう タイムリミット タツノオトシゴ たなばたまつり たんきょりそう ちゅうがくせい ちょうこくとう ちょうネクタイ ちょうないかい ツタンカーメン テーブルクロス ディズニーシー デジタルカメラ てるてるぼうず テレビばんぐみ でんしんばしら でんわばんごう トノサマガエル トライアスロン トライアングル ないしょばなし にさんかたんそ にちようだいく ぬきうちテスト ノートパソコン はこいりむすめ はしりたかとび はしりはばとび はずかしがりや はっぽうびじん はないちもんめ はやいものがち はやくちことば ハレーすいせい ひそひそばなし ひっこみじあん ひやしちゅうか ひゃくまんえん ひゃっかじてん ひょうじゅんご ふたこぶらくだ フォークダンス フライドチキン プラネタリウム フルーツケーキ フルーツポンチ へのへのもへじ ペットショップ ぼうえんきょう ホールインワン ほくとしちせい ほっきょくぐま ポテトチップス まめでんきゅう マーボーどうふ マッシュルーム みずたまもよう みたらしだんご ミロのビーナス ミュージシャン むぎわらぼうし めざましどけい めんきょしょう モーターボート モンシロチョウ もんだいしゅう やきゅうチーム やこうれっしゃ ゆうびんきょく ゆのみぢゃわん ゆびにんぎょう ようふくだんす ラーメンやたい ラジオたいそう ラブストーリー ランチボックス リゾートホテル りゅうがくせい リュックサック るすばんでんわ レンタルビデオ レコーディング レースクイーン レスキューたい ろうがんきょう ロードローラー ロールキャベツ ロケットはなび ろめんでんしゃ ワールドカップ えいせいほうそう えきしょうテレビ おうきゅうてあて オレンジジュース おんせんりょかん かいがいりょこう かそうぎょうれつ かぶしきがいしゃ ガソリンスタンド キャッシュカード きゅうきゅうしゃ グレープフルーツ けんこうしんだん こうこうやきゅう こうしゅうトイレ コンタクトレンズ サッカーせんしゅ サンフランシスコ しゃしんさつえい しょうゆラーメン しんけんしょうぶ しんこんりょこう ストップウォッチ スポーツせんしゅ スモークサーモン チェックポイント ちゅうかりょうり ちゅうしゃじょう バスケットボール はだかのおうさま はなさかじいさん バレンタインデー はんじゅくたまご ファーストクラス フレンチトースト マウンテンバイク マカダミアナッツ みなみはんきゅう ミルクキャラメル メリーゴーランド やきゅうせんしゅ やりたいほうだい ゆうびんばんごう ランチョンマット ランニングシャツ りゅうぐうじょう りょうめんテープ エメラルドグリーン かいちゅうでんとう ぎゅうにゅうパック ジェットコースター しゅうがくりょこう スーパーマーケット チョコレートパフェ トイレットペーパー ニュースキャスター ハンバーグステーキ ひゃくにんいっしゅ ひょうしょうじょう ファッションショー ふりかえきゅうじつ フルーツバスケット れいとうしょくひん レオナルドダビンチ レントゲンしゃしん ロシアンルーレット";
+const WORDS=[],WORDS2=[];
 for(const r in LIST)for(const w of LIST[r].split(" "))if([...w].every(c=>KANA.includes(norm(c))))WORDS.push({w,r});
+for(const o of KOTOBA.split(" ")){const w=[...o].map(c=>{const n=c.charCodeAt(0);return n>=0x3041&&n<=0x3096?String.fromCharCode(n+0x60):c}).join("");if([...w].every(c=>KANA.includes(norm(c))))WORDS2.push({w,r:"ことば"})}
+const SETS={kuni:WORDS,kotoba:WORDS2};
+const poolOf=k=>SETS[k]||WORDS;
 
 const $=id=>document.getElementById(id);
 const COLORS=["#ff5a6e","#ffb72b","#3bb6ff","#8c6bff","#36c98a"];
@@ -254,9 +263,9 @@ let S,mode="solo";
 const V={nr:null,role:null,code:"",g:null,gv:null,seq:0,myPeer:null,hostHere:false,status:"",guests:[]};
 
 const load=()=>{try{return JSON.parse(localStorage.getItem("kunisagashi")||"{}")}catch(e){return{}}};
-const save=()=>{try{localStorage.setItem("kunisagashi",JSON.stringify({stats:S.stats,lives:S.lives,limit:S.limit,hint:S.hint,name:S.name}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("kunisagashi",JSON.stringify({stats:S.stats,lives:S.lives,limit:S.limit,set:S.set,hint:S.hint,name:S.name}))}catch(e){}};
 
-const wOf=i=>WORDS[i].w;
+const wOf=i=>poolOf(S.set)[i].w;
 const hasIn=(w,c)=>[...w].some(x=>norm(x)===c);
 const solvedIn=(w,gs)=>[...w].every(c=>gs.includes(norm(c)));
 const posOf=(w,c)=>[...w].map((x,i)=>norm(x)===c?i+1:0).filter(Boolean);
@@ -266,7 +275,7 @@ const cleanName=x=>typeof x==="string"?x.replace(/[\u0000-\u001f\u007f]/g,"").tr
 const isKata=c=>typeof c==="string"&&c.length===1&&c.charCodeAt(0)>=0x30A1&&c.charCodeAt(0)<=0x30FC;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function pick(prev){let i;do{i=Math.floor(Math.random()*WORDS.length)}while(WORDS.length>1&&i===prev);return i}
+function pick(prev,pool){pool=pool||poolOf(S.set);let i;do{i=Math.floor(Math.random()*pool.length)}while(pool.length>1&&i===prev);return i}
 /* ---------- solo ---------- */
 function newRound(){S.idx=pick(S.idx);S.guessed=[];S.over=false;S.gaveUp=false;render(true)}
 const word=()=>wOf(S.idx);
@@ -281,20 +290,21 @@ function guess(c){
 }
 function soloView(){
   const w=word(),hits=S.guessed.filter(c=>hasIn(w,c));
-  return{len:[...w].length,r:WORDS[S.idx].r,mine:[...w].map(c=>hits.includes(norm(c))?c:""),opp2:[...w].map(()=>false),
+  return{len:[...w].length,r:poolOf(S.set)[S.idx].r,mine:[...w].map(c=>hits.includes(norm(c))?c:""),opp2:[...w].map(()=>false),
     myKeys:hits,misses:misses(),lives:S.lives,used:misses().length,over:S.over,ans:S.over?w:"",won:S.over&&solved()};
 }
 
 /* ---------- versus (2-4 players): the room creator (host, seat 0) holds the word and the rules;
    every other device gets only what that seat may see ---------- */
 /* seat: {id: peer id, name, here, miss, score, out (no balloons left this round), wait (joined mid-round)} */
+const gw=g=>g.words[g.idx].w;
 const alive=s=>!!s&&!s.wait&&!s.out;
 const active=s=>alive(s)&&s.here;
 const hereN=g=>g.pl.filter(s=>s.here).length;
 const isPaused=g=>g.idx>=0&&!g.over&&g.pl.filter(active).length<2;
-const hitsOf=(g,p)=>{const w=wOf(g.idx);return g.picks.filter(x=>x[0]===p&&hasIn(w,x[1])).map(x=>x[1])};
-const othersHits=(g,p)=>{const w=wOf(g.idx);return g.picks.filter(x=>x[0]!==p&&hasIn(w,x[1])).map(x=>x[1])};
-const missOf=g=>{const w=wOf(g.idx),out=[];for(const x of g.picks)if(!hasIn(w,x[1])&&!out.includes(x[1]))out.push(x[1]);return out};
+const hitsOf=(g,p)=>{const w=gw(g);return g.picks.filter(x=>x[0]===p&&hasIn(w,x[1])).map(x=>x[1])};
+const othersHits=(g,p)=>{const w=gw(g);return g.picks.filter(x=>x[0]!==p&&hasIn(w,x[1])).map(x=>x[1])};
+const missOf=g=>{const w=gw(g),out=[];for(const x of g.picks)if(!hasIn(w,x[1])&&!out.includes(x[1]))out.push(x[1]);return out};
 function evText(g,e,p){
   if(!e)return"";const you=e.p===p,nm=you?"あなた":(g.pl[e.p]?g.pl[e.p].name:"");
   if(e.k==="hit")return you?`あなた：「${e.c}」あたり（${e.pos.join("・")}文字目）`:`${nm}が ${e.pos.join("・")}文字目 をあてました`;
@@ -313,8 +323,8 @@ function viewFor(p){
     players:g.pl.map(x=>({n:x.name,b:Math.max(0,g.lives-x.miss),s:x.score,h:x.here,o:x.out,w:x.wait})),
     seq:s&&p>0?(g.seq[s.id]||0):0,last:evText(g,g.ev,p)};
   if(g.idx<0)return{...base,len:0,r:"",mine:[],opp2:[],myKeys:[],misses:[],ans:""};
-  const w=wOf(g.idx),mh=p>=0?hitsOf(g,p):[],oh=othersHits(g,p);
-  return{...base,len:[...w].length,r:WORDS[g.idx].r,mine:[...w].map(c=>mh.includes(norm(c))?c:""),opp2:[...w].map(c=>oh.includes(norm(c))),
+  const w=gw(g),mh=p>=0?hitsOf(g,p):[],oh=othersHits(g,p);
+  return{...base,len:[...w].length,r:g.words[g.idx].r,mine:[...w].map(c=>mh.includes(norm(c))?c:""),opp2:[...w].map(c=>oh.includes(norm(c))),
     myKeys:mh,misses:missOf(g),ans:g.over?w:""};
 }
 function cleanV(x){
@@ -325,7 +335,7 @@ function cleanV(x){
   const players=arr(x.players).slice(0,MAXP).map((q,i)=>{q=q&&typeof q==="object"?q:{};
     return{n:cleanName(q.n)||`プレイヤー${i+1}`,b:num(q.b,lives),s:num(q.s,9999),h:q.h===true,o:q.o===true,w:q.w===true}});
   const si=v=>Number.isInteger(v)&&v>=0&&v<players.length?v:-1;
-  return{len,r:Object.keys(LIST).includes(x.r)?x.r:"",
+  return{len,r:Object.keys(LIST).includes(x.r)||x.r==="ことば"?x.r:"",
     mine:Array.from({length:len},(_,i)=>isKata(arr(x.mine)[i])?arr(x.mine)[i]:""),
     opp2:Array.from({length:len},(_,i)=>arr(x.opp2)[i]===true),
     myKeys:kset(x.myKeys),misses:kset(x.misses),
@@ -359,7 +369,8 @@ function seatPending(gs){
 }
 function newVsRound(){
   const g=V.g;g.pl=g.pl.filter((s,i)=>i===0||s.here);seatPending(V.guests);
-  g.idx=pick(g.idx);g.picks=[];g.over=false;g.win=-1;g.lives=S.lives;
+  if(g.words!==poolOf(S.set)){g.words=poolOf(S.set);g.idx=-1}
+  g.idx=pick(g.idx,g.words);g.picks=[];g.over=false;g.win=-1;g.lives=S.lives;
   for(const s of g.pl){s.miss=0;s.out=false;s.wait=false}
   g.turn=g.round%g.pl.length;g.round++;g.ev={k:"start"};g.tk++;
 }
@@ -375,7 +386,7 @@ function applyAct(p,a){
   if(a.t==="start"){if(p===0&&g.idx<0&&hereN(g)>=2)newVsRound();return}
   if(a.t==="next"){if(g.idx>=0&&(g.over||isPaused(g))&&s.here&&hereN(g)>=2)newVsRound();return}
   if(g.idx<0||g.over||g.turn!==p||!active(s)||isPaused(g))return;
-  const w=wOf(g.idx);
+  const w=gw(g);
   if(a.t==="pick"){
     const c=a.c;if(typeof c!=="string"||c.length!==1||!KANA.includes(c))return;
     if(g.picks.some(x=>x[0]===p&&x[1]===c)||missOf(g).includes(c))return;
@@ -469,7 +480,7 @@ async function createRoom(){
   }
   busy=false;if(!p){setStatus("部屋をつくれませんでした。もう一度ためしてください。");return}
   peer=p;V.nr=NET;V.role="host";V.code=code;myP={code,role:"host",name:S.name||""};
-  V.g={idx:-1,picks:[],lives:S.lives,lim:S.limit,tk:0,turn:0,over:false,win:-1,round:0,ev:null,seq:{},
+  V.g={idx:-1,words:poolOf(S.set),picks:[],lives:S.lives,lim:S.limit,tk:0,turn:0,over:false,win:-1,round:0,ev:null,seq:{},
     pl:[{id:p.id,name:S.name||"ホスト",here:true,miss:0,score:0,out:false,wait:false}]};
   p.on("connection",c=>{if(V.role==="host"&&peer===p&&conns.size<10)wire(c);else try{c.close()}catch(e){}});
   p.on("error",onPeerErr);
@@ -577,7 +588,8 @@ function render(fresh){
   if(showP){const h=playersHtml(g,me);if($("players").dataset.h!==h){$("players").innerHTML=h;$("players").dataset.h=h}}
   document.querySelector(".stats").hidden=vs;
   $("giveup").hidden=vs;$("key2").hidden=!vs;$("ansF").hidden=!vs;
-  $("optLives").hidden=vs&&V.role==="guest";$("optTime").hidden=!vs||V.role==="guest";
+  $("optLives").hidden=vs&&V.role==="guest";$("optSet").hidden=vs&&V.role==="guest";
+  $("optHint").closest("label").hidden=S.set==="kotoba"&&!(vs&&V.role==="guest");$("optTime").hidden=!vs||V.role==="guest";
   if(fresh||v.lives!==lastLives){lastLives=v.lives;drawSky()}else updateBalloons();
   const keys=$("board").querySelectorAll(".k");
   if(!v.len){
@@ -593,7 +605,8 @@ function render(fresh){
   }
   const mq=vs?g.players[me]:null;
   const myTurn=vs?(!!mq&&st&&!g.over&&!g.paused&&g.turn===me&&!mq.o&&!mq.w&&(V.role==="host"||V.seq<=g.seq)):!v.over;
-  $("hint").textContent=S.hint?`ヒント：${v.r}の国・${v.len}文字`:`${v.len}文字`;
+  $("hint").textContent=v.r==="ことば"?`ことば・${v.len}文字`:S.hint?`ヒント：${v.r}の国・${v.len}文字`:`${v.len}文字`;
+  $("ans").placeholder=v.r==="ことば"?"ことばをこたえる":"国名をこたえる";
   const ans=[...v.ans];
   $("slots").innerHTML=v.mine.map((c,i)=>{const o=v.opp2[i];
     if(c)return `<div class="slot on${o?" both":""}">${c}</div>`;
@@ -603,7 +616,7 @@ function render(fresh){
   const left=v.lives-v.used;$("nLeft").textContent=left;$("left").classList.toggle("low",left<=3);
   let msg="",cls="";
   const tn=g&&g.players[g.turn]?g.players[g.turn].n:"";
-  if(!vs){cls=v.won?" win":v.over?" lose":"";msg=v.won?`正解！ ${v.ans}（${v.r}）`:v.over?(S.gaveUp?`こたえは ${v.ans}（${v.r}）`:`ざんねん！ こたえは ${v.ans}`):""}
+  if(!vs){cls=v.won?" win":v.over?" lose":"";const rr=v.r==="ことば"?"":`（${v.r}）`;msg=v.won?`正解！ ${v.ans}${rr}`:v.over?(S.gaveUp?`こたえは ${v.ans}${rr}`:`ざんねん！ こたえは ${v.ans}`):""}
   else if(g.over){const iw=g.win===me,wn=g.players[g.win]?g.players[g.win].n:"";cls=me<0?"":iw?" win":" lose";msg=(iw?"あなたの勝ち！":`${wn}の勝ち`)+` こたえは ${g.ans}`}
   else if(g.paused){msg="ほかの人がもどるのを待っています…"+(nHere>=2?"「つぎの国」で新しい問題にできます":"")}
   else if(!mq){msg=`${tn}の番です（観戦中）`}
@@ -647,9 +660,9 @@ function updTb(){$("tb").classList.toggle("show",tbOn&&!cardSeen)}
 
 function start(data){
   const saved=load();
-  S={idx:-1,guessed:[],over:false,gaveUp:false,lives:20,limit:15,hint:true,name:"",stats:{win:0,streak:0,best:0},...saved,...(data&&data.idx!=null?data:{})};
+  S={idx:-1,guessed:[],over:false,gaveUp:false,lives:20,limit:15,set:"kuni",hint:true,name:"",stats:{win:0,streak:0,best:0},...saved,...(data&&data.idx!=null?data:{})};
   S.stats={win:0,streak:0,best:0,...S.stats};
-  if(!LIMITS.includes(S.limit))S.limit=15;
+  if(!LIMITS.includes(S.limit))S.limit=15;if(!SETS[S.set])S.set="kuni";$("optSet").value=S.set;
   $("optLives").value=String(S.lives);$("optTime").value=String(S.limit);$("optHint").checked=S.hint;$("name").value=S.name||"";
   const tbl=T=>{let h="";for(let r=0;r<5;r++)for(let i=T.length-1;i>=0;i--){const c=T[i][r];h+=c==="・"?'<span class="gap"></span>':`<button class="k" type="button" data-c="${c}">${c}</button>`}return `<div class="tbl">${h}</div>`};
   $("board").innerHTML=tbl(T1)+tbl(T2);
@@ -660,6 +673,7 @@ function start(data){
   $("ansF").addEventListener("submit",e=>{e.preventDefault();const t=$("ans").value.trim();if(!t||$("ansB").disabled)return;$("ans").value="";$("ans").blur();act({t:"answer",text:t})});
   $("optHint").addEventListener("change",e=>{S.hint=e.target.checked;save();render(false)});
   $("optLives").addEventListener("change",e=>{S.lives=+e.target.value;save();if(mode==="solo")newRound();else{if(V.role==="host"&&V.g&&V.g.idx<0){V.g.lives=S.lives;pushG()}render(false)}});
+  $("optSet").addEventListener("change",e=>{S.set=SETS[e.target.value]?e.target.value:"kuni";save();if(mode==="solo")newRound();else render(false)});
   $("optTime").addEventListener("change",e=>{S.limit=+e.target.value;if(!LIMITS.includes(S.limit))S.limit=0;save();if(V.role==="host"&&V.g){V.g.lim=S.limit;V.g.tk++;pushG()}else render(false)});
   $("mSolo").addEventListener("click",()=>{if(mode==="solo")return;mode="solo";if(V.role)leaveRoom();else render(true)});
   $("mVs").addEventListener("click",()=>{if(mode==="vs")return;mode="vs";render(true)});
@@ -670,7 +684,7 @@ function start(data){
   $("name").addEventListener("change",()=>{readName();if(V.nr){if(V.role==="host"&&V.g)V.g.pl[0].name=S.name||"ホスト";V.nr.presence({name:S.name})}});
   if(typeof ResizeObserver==="function")new ResizeObserver(drawSky).observe($("fig"));
   if(typeof IntersectionObserver==="function")new IntersectionObserver(es=>{for(const e of es)cardSeen=e.isIntersecting;updTb()},{rootMargin:"-20px 0px 0px 0px"}).observe($("card"));
-  if(S.idx<0||S.idx>=WORDS.length)newRound();else render(true);
+  if(S.idx<0||S.idx>=poolOf(S.set).length)newRound();else render(true);
 }
 
 start({});
